@@ -11,7 +11,8 @@ db.exec(`
     type TEXT NOT NULL CHECK (type IN ('APARTAMENTO', 'LOTEAMENTO')),
     reservation_duration_minutes INTEGER NOT NULL DEFAULT 120,
     custom_fields TEXT NOT NULL DEFAULT '[]',
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
 
   CREATE TABLE IF NOT EXISTS units (
@@ -65,6 +66,14 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_reservations_status ON reservations(status);
   CREATE INDEX IF NOT EXISTS idx_logs_campaign_id ON reservation_logs(campaign_id);
   CREATE INDEX IF NOT EXISTS idx_logs_reservation_id ON reservation_logs(reservation_id);
+  CREATE unique INDEX IF NOT EXISTS idx_units_campaign_identifier_unique
+  ON units(campaign_id, identifier);
+
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_units_campaign_quadra_lote_unique
+  ON units(campaign_id, quadra, lote)
+  WHERE quadra IS NOT NULL AND lote IS NOT NULL;
+
+
 `);
 
 export default db;

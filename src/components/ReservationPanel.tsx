@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { Campaign, Unit } from '../types';
 
 export function ReservationPanel({
-  campaign,
+  //campaign,
   selectedUnit,
   availableUnits,
   onSelectUnit,

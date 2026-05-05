@@ -5,6 +5,7 @@ import multer from 'multer';
 import XLSX from 'xlsx';
 import { randomUUID } from 'crypto';
 
+
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -131,6 +132,51 @@ function expireDueReservations() {
 
   tx();
 }
+
+function normalizeText(value: unknown) {
+  return String(value ?? '').trim();
+}
+
+function parseMoney(value: unknown): number | null {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+
+  const normalized = String(value).trim().replace(/\./g, '').replace(',', '.');
+  const n = Number(normalized);
+  return Number.isFinite(n) ? n : null;
+}
+
+
+function findDuplicateUnit(params: {
+  campaignId: string;
+  identifier?: string;
+  quadra?: string | null;
+  lote?: string | null;
+  currentUnitId?: string;
+  type: CampaignType;
+}) {
+  if (params.type === 'APARTAMENTO') {
+    return db.prepare(`
+      SELECT id, identifier
+      FROM units
+      WHERE campaign_id = ?
+        AND lower(trim(identifier)) = lower(trim(?))
+        AND (? IS NULL OR id <> ?)
+      LIMIT 1
+    `).get(params.campaignId, params.identifier, params.currentUnitId ?? null, params.currentUnitId ?? null);
+  }
+
+  return db.prepare(`
+    SELECT id, quadra, lote
+    FROM units
+    WHERE campaign_id = ?
+      AND lower(trim(coalesce(quadra, ''))) = lower(trim(coalesce(?, '')))
+      AND lower(trim(coalesce(lote, ''))) = lower(trim(coalesce(?, '')))
+      AND (? IS NULL OR id <> ?)
+    LIMIT 1
+  `).get(params.campaignId, params.quadra ?? '', params.lote ?? '', params.currentUnitId ?? null, params.currentUnitId ?? null);
+}
+
 
 function seed() {
   const count = db.prepare('SELECT COUNT(*) as count FROM campaigns').get() as { count: number };
@@ -579,36 +625,88 @@ app.delete('/campaigns/:id', (req, res) => {
 //rota pra edicao de campanha
 
 app.patch('/campaigns/:id', (req, res) => {
-  const { name, type, reservation_duration_minutes } = req.body;
-  db.prepare(`
-    UPDATE campaigns
-    SET name = ?, type = ?, reservation_duration_minutes = ?, updated_at = ?
-    WHERE id = ?
-  `).run(name, type, Number(reservation_duration_minutes), new Date().toISOString(), req.params.id);
+  try {
+    const { name, type, reservation_duration_minutes } = req.body;
 
-  res.json({ ok: true });
+    if (!name?.trim() || !type || !reservation_duration_minutes) {
+      return res.status(400).json({ error: 'Campos obrigatórios ausentes' });
+    }
+
+    const result = db.prepare(`
+      UPDATE campaigns
+      SET name = ?, type = ?, reservation_duration_minutes = ?, updated_at = ?
+      WHERE id = ?
+    `).run(
+      String(name).trim(),
+      type,
+      Number(reservation_duration_minutes),
+      new Date().toISOString(),
+      req.params.id
+    );
+
+    if (result.changes === 0) {
+      return res.status(404).json({ error: 'Campanha não encontrada' });
+    }
+
+    return res.json({ ok: true });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: 'Erro ao salvar campanha' });
+  }
 });
 
 app.post('/campaigns/:id/units', (req, res) => {
-  const { identifier, quadra, lote, area, valor_total } = req.body;
-  const campaignId = req.params.id;
+  try {
+    const { identifier, quadra, lote, area, valor_total } = req.body;
+    const campaignId = req.params.id;
 
-  db.prepare(`
-    INSERT INTO units (id, campaign_id, identifier, quadra, lote, area, valor_total, status, custom_data, reserved_by, expires_at, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, 'available', ?, NULL, NULL, ?)
-  `).run(
-    randomUUID(),
-    campaignId,
-    identifier,
-    quadra ?? null,
-    lote ?? null,
-    area ?? null,
-    valor_total ?? null,
-    JSON.stringify({}),
-    new Date().toISOString()
-  );
+    const campaign = db.prepare('SELECT * FROM campaigns WHERE id = ?').get(campaignId) as any;
+    if (!campaign) return res.status(404).json({ error: 'Campanha não encontrada' });
 
-  res.json({ ok: true });
+    const payload = {
+      identifier: normalizeText(identifier),
+      quadra: normalizeText(quadra) || null,
+      lote: normalizeText(lote) || null,
+      area: area ?? null,
+      valor_total: parseMoney(valor_total),
+    };
+
+    const duplicate = findDuplicateUnit({
+      campaignId,
+      identifier: payload.identifier,
+      quadra: payload.quadra,
+      lote: payload.lote,
+      type: campaign.type,
+    });
+
+    if (duplicate) {
+      return res.status(409).json({
+        error: campaign.type === 'APARTAMENTO'
+          ? 'Já existe uma unidade com esse identificador'
+          : 'Já existe uma unidade com essa quadra/lote',
+      });
+    }
+
+    db.prepare(`
+      INSERT INTO units (id, campaign_id, identifier, quadra, lote, area, valor_total, status, custom_data, reserved_by, expires_at, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 'available', ?, NULL, NULL, ?)
+    `).run(
+      randomUUID(),
+      campaignId,
+      payload.identifier,
+      payload.quadra,
+      payload.lote,
+      payload.area ?? null,
+      payload.valor_total,
+      JSON.stringify({}),
+      new Date().toISOString()
+    );
+
+    return res.json({ ok: true });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: 'Erro ao adicionar unidade' });
+  }
 });
 
 app.delete('/units/:id', (req, res) => {
@@ -616,6 +714,60 @@ app.delete('/units/:id', (req, res) => {
   res.json({ ok: true });
 });
 
+app.patch('/units/:id', (req, res) => {
+  try {
+    const { identifier, quadra, lote, area, valor_total } = req.body;
+
+    const unit = db.prepare('SELECT * FROM units WHERE id = ?').get(req.params.id) as any;
+    if (!unit) return res.status(404).json({ error: 'Unidade não encontrada' });
+
+    const campaign = db.prepare('SELECT * FROM campaigns WHERE id = ?').get(unit.campaign_id) as any;
+    if (!campaign) return res.status(404).json({ error: 'Campanha não encontrada' });
+
+    const payload = {
+      identifier: normalizeText(identifier),
+      quadra: normalizeText(quadra) || null,
+      lote: normalizeText(lote) || null,
+      area: area ?? null,
+      valor_total: parseMoney(valor_total),
+    };
+
+    const duplicate = findDuplicateUnit({
+      campaignId: unit.campaign_id,
+      identifier: payload.identifier,
+      quadra: payload.quadra,
+      lote: payload.lote,
+      currentUnitId: req.params.id,
+      type: campaign.type,
+    });
+
+    if (duplicate) {
+      return res.status(409).json({
+        error: campaign.type === 'APARTAMENTO'
+          ? 'Já existe outra unidade com esse identificador'
+          : 'Já existe outra unidade com essa quadra/lote',
+      });
+    }
+
+    db.prepare(`
+      UPDATE units
+      SET identifier = ?, quadra = ?, lote = ?, area = ?, valor_total = ?
+      WHERE id = ?
+    `).run(
+      payload.identifier,
+      payload.quadra,
+      payload.lote,
+      payload.area ?? null,
+      payload.valor_total,
+      req.params.id
+    );
+
+    return res.json({ ok: true });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ error: 'Erro ao editar unidade' });
+  }
+});
 app.post('/campaigns/:id/import-units', upload.single('file'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'Arquivo obrigatório' });
 
@@ -657,7 +809,7 @@ app.post('/campaigns/:id/import-units', upload.single('file'), (req, res) => {
 });
 
 
-app.listen(port, () => {
-  console.log(`API rodando em http://localhost:${port}`);
+app.listen(port, '0.0.0.0', () => {
+  console.log(`API rodando em http://0.0.0.0:${port}`);
   console.log(`Banco em: ${process.cwd()}`);
 });

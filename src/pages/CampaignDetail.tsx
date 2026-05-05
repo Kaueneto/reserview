@@ -15,7 +15,7 @@ export function CampaignDetail() {
   const [units, setUnits] = useState<Unit[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [selectedUnit, setSelectedUnit] = useState<Unit | null>(null);
-  const [unitFilter, setUnitFilter] = useState('');
+  const [unitFilter, ] = useState('');
   const [showValues, setShowValues] = useState(false);
 
   const availableUnits = useMemo(() => units.filter((u) => u.status === 'available'), [units]);
@@ -197,7 +197,7 @@ const Badge = ({ label, count, value, colorClass }: { label: string, count: numb
 
           <div className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
             <div className="p-4 border-b border-slate-100">
-               <h3 className="text-sm font-bold text-slate-700">Histórico de Reservas</h3>
+               <h3 className="text-sm font-semibold text-slate-700">Histórico de Reservas</h3>
             </div>
             <ReservationsTable
               reservations={reservations}

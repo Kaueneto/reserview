@@ -71,6 +71,10 @@ export function Dashboard() {
     setCampaigns(data);
   };
 
+  const campaignNameExists = campaigns.some(
+    (c) => c.name.toLowerCase().trim() === newCampaign.name.toLowerCase().trim()
+  );
+
   const generatedUnits = useMemo(() => {
     if (newCampaign.type === 'APARTAMENTO') {
       return apartmentUnits
@@ -141,6 +145,16 @@ const handleDownloadTemplate = () => {
 
   const handleCreateCampaign = async (e: React.FormEvent) => {
   e.preventDefault();
+
+  // validar nome duplicado
+  const campaignExists = campaigns.some(
+    (c) => c.name.toLowerCase().trim() === newCampaign.name.toLowerCase().trim()
+  );
+
+  if (campaignExists) {
+    showToast(`Já existe uma campanha com o nome "${newCampaign.name}"`, 'error');
+    return;
+  }
 
   const formData = new FormData();
   formData.append('name', newCampaign.name);
@@ -333,7 +347,7 @@ await api.createCampaignWithFile(formData);
       <div className="flex items-start justify-between border-b border-slate-100 px-6 py-5">
         <div>
           <div className="text-xs font-bold uppercase tracking-wider text-slate-400">Nova campanha</div>
-          <h2 className="text-2xl font-black text-slate-900">Criar campanha e unidades</h2>
+          <h2 className="text-2xl font-semibold text-slate-900">Criar campanha e unidades</h2>
         </div>
 
         <button
@@ -356,6 +370,11 @@ await api.createCampaignWithFile(formData);
               className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 outline-none focus:border-blue-400"
               required
             />
+            {campaignNameExists && (
+              <p className="mt-2 text-xs font-medium text-rose-600">
+                ⚠ Já existe uma campanha com este nome
+              </p>
+            )}
           </div>
 
           <div>
@@ -525,7 +544,8 @@ await api.createCampaignWithFile(formData);
           </button>
           <button
             type="submit"
-            className="rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800"
+            disabled={!newCampaign.name.trim() || campaignNameExists}
+            className="rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-400"
           >
             Criar campanha
           </button>

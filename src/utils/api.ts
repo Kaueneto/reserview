@@ -1,6 +1,6 @@
 import type { Campaign, CampaignType, Unit, Reservation, ReservationLog, CustomField } from '../types';
 
-const API_URL = 'http://localhost:3001';
+const API_URL = `http://${window.location.hostname}:3001`;
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
@@ -77,6 +77,21 @@ createCampaignWithFile: (formData: FormData) =>
   ) =>
     request<{ ok: boolean }>(`/campaigns/${campaignId}/units`, {
       method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateUnit: (
+    unitId: string,
+    payload: {
+      identifier: string;
+      quadra?: string | null;
+      lote?: string | null;
+      area?: number | null;
+      valor_total?: number | null;
+    }
+  ) =>
+    request<{ ok: boolean }>(`/units/${unitId}`, {
+      method: 'PATCH',
       body: JSON.stringify(payload),
     }),
 

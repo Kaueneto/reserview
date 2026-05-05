@@ -46,7 +46,7 @@ function Countdown({ expiresAt }: { expiresAt: string }) {
   const s = seconds % 60;
 
   return (
-    <span className="font-mono text-[11px] font-bold tabular-nums text-amber-900">
+    <span className="font-mono text-[16px] font-bold tabular-nums text-amber-900">
       {String(h).padStart(2, '0')}:{String(m).padStart(2, '0')}:{String(s).padStart(2, '0')}
     </span>
   );
