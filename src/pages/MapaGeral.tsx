@@ -98,7 +98,7 @@ function sameReservations(a: Reservation[], b: Reservation[]) {
 export function MapaGeral() {
   const { id } = useParams<{ id: string }>();
   const [units, setUnits] = useState<FlatUnit[]>([]);
-  const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [, setReservations] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
   const mountedRef = useRef(true);
 
@@ -178,7 +178,7 @@ export function MapaGeral() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <div className="mx-auto max-w-[1800px] p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-450 p-4 sm:p-6 lg:p-8">
         <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h3 className="text-2xl font-black tracking-tight text-slate-900">Mapa Geral</h3>

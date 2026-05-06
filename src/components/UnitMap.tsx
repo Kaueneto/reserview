@@ -67,7 +67,7 @@ export function UnitMap({
             type="button"
             onClick={() => onUnitSelect(unit)}
             className={`
-              group relative flex min-h-[110px] flex-col items-center justify-center
+              group relative flex min-h-27.5 flex-col items-center justify-center
               rounded-xl border-b-4 p-3 transition-all duration-200
               hover:brightness-105 active:scale-95
               ${cls}

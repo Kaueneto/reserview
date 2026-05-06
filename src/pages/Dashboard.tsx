@@ -202,7 +202,6 @@ await api.createCampaignWithFile(formData);
       return hours > 0 ? `(${days} ${dayText} e ${hours} ${hourText})` : `(${days} ${dayText})`;
     }
 
-    const hourText = totalHours === 1 ? 'hora' : 'horas';
     return `${totalHours.toFixed(1)}h`;
   };
 
@@ -246,7 +245,7 @@ await api.createCampaignWithFile(formData);
 
               {/* dropdown menu */}
             {openMenuId === campaign.id && (
-              <div className="absolute right-0 top-10 z-20 min-w-[160px] overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-xl">
+              <div className="absolute right-0 top-10 z-20 min-w-40 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-xl">
                 <button
                   type="button"
                   onClick={(e) => {
@@ -315,7 +314,7 @@ await api.createCampaignWithFile(formData);
       </div>
 
       {/* toast notifications */}
-      <div className="fixed bottom-6 right-6 z-[100] flex flex-col gap-3">
+      <div className="fixed bottom-6 right-6 z-100 flex flex-col gap-3">
         {toasts.map((toast) => (
           <div
             key={toast.id}

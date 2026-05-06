@@ -338,7 +338,7 @@ const [showRenewDetails, setShowRenewDetails] = useState(false);
               {sorted.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-50 ">
                   <td className="px-3 py-2.5 font-bold text-slate-900">{r.unit_identifier}</td>
-                  <td className="px-3 py-2.5 max-w-[150px] truncate whitespace-nowrap text-slate-700">{r.client_name}</td>
+                  <td className="px-3 py-2.5 max-w-37.5 truncate whitespace-nowrap text-slate-700">{r.client_name}</td>
                   <td className="px-3 py-2.5 text-slate-500">{r.broker_name}</td>
                   <td className="px-3 py-2.5 whitespace-nowrap text-slate-500">{new Date(r.created_at).toLocaleString('pt-BR')}</td>
                   <td className="px-3 py-2.5 whitespace-nowrap text-slate-500">{(r.duration_minutes / 60).toFixed(1)}h</td>

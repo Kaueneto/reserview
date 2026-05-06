@@ -21,8 +21,6 @@ export function CampaignDetail() {
   const availableUnits = useMemo(() => units.filter((u) => u.status === 'available'), [units]);
   const reservedUnits = useMemo(() => units.filter((u) => u.status === 'reserved'), [units]);
   const soldUnits = useMemo(() => units.filter((u) => u.status === 'sold'), [units]);
-  const blockedUnits = useMemo(() => units.filter((u) => u.status === 'blocked'), [units]);
-  const expiredReservations = useMemo(() => reservations.filter((r) => r.status === 'expired'), [reservations]);
 
   const filteredUnits = useMemo(() => {
     const q = unitFilter.trim().toLowerCase();
@@ -34,10 +32,6 @@ export function CampaignDetail() {
   const availableValue = availableUnits.reduce((sum, unit) => sum + (Number(unit.valor_total) || 0), 0);
   const reservedValue = reservedUnits.reduce((sum, unit) => sum + (Number(unit.valor_total) || 0), 0);
   const soldValue = soldUnits.reduce((sum, unit) => sum + (Number(unit.valor_total) || 0), 0);
-  const expiredValue = expiredReservations.reduce((sum, r) => {
-    const unit = units.find((u) => u.id === r.unit_id);
-    return sum + (Number(unit?.valor_total) || 0);
-  }, 0);
 
   const load = async () => {
     if (!id) return;
@@ -94,7 +88,7 @@ const Badge = ({ label, count, value, colorClass }: { label: string, count: numb
   const textColor = textColorMap[colorClass] || 'text-slate-600';
 
   return (
-    <div className="flex flex-col items-end min-w-[100px]">
+    <div className="flex flex-col items-end min-w-25">
       <span className={`rounded-full px-3 py-1 text-xs font-semibold shadow-sm ${colorClass}`}>
         {count} {label}
       </span>
@@ -111,7 +105,7 @@ const Badge = ({ label, count, value, colorClass }: { label: string, count: numb
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       {/* HEADER */}
       <header className="border-b border-slate-200 bg-white sticky top-0 z-10">
-        <div className="mx-auto max-w-[1600px] px-4 py-4 lg:px-6">
+        <div className="mx-auto max-w-400 px-4 py-4 lg:px-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             
             {/* parte esuqerda: Voltar + Nome da Campanha */}
@@ -160,7 +154,7 @@ const Badge = ({ label, count, value, colorClass }: { label: string, count: numb
       </header>
 
       {/* CONTEÚDO PRINCIPAL */}
-      <main className="mx-auto grid w-full max-w-[1600px] flex-1 gap-6 p-4 lg:grid-cols-[1fr_1.7fr] lg:p-6">
+      <main className="mx-auto grid w-full max-w-400flex-1 gap-6 p-4 lg:grid-cols-[1fr_1.7fr] lg:p-6">
         
         {/* COLUNA ESQUERDA: MAPA */}
         <div className="flex flex-col rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
